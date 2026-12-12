@@ -1,0 +1,6 @@
+{
+  "name": "San Solis: Street Heat",
+  "description": "Open-world 3D GTA-style action driving and flight game for PC, Controller, and Mobile with wanted stars, vehicle hijacking, police chases, and missions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

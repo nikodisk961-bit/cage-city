@@ -1,0 +1,49 @@
+name: Build Windows EXE & Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx vite build --base=./
+      - name: Package Windows EXE with Electron Builder
+        run: |
+          npm install --no-save electron electron-builder
+          npx electron-builder --win nsis portable --config.appId=com.nicholascages.city --config.productName="Nicholas Cages City" --config.directories.output=release --config.files="dist/**/*" --config.files="electron/**/*" --config.extraMetadata.main=electron/main.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nicholas-cages-city-windows-exe
+          path: release/*.exe
+
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm install
+      - run: npx vite build --base=./
+      - name: Generate Android project & compile debug APK
+        run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          npx cap add android
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nicholas-cages-city-android-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
