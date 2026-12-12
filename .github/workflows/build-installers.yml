@@ -13,22 +13,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
+      - run: npm install --legacy-peer-deps
       - run: npx vite build --base=./
       - name: Package Windows EXE with Electron Builder
         shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: |
-          npm install --no-save electron electron-builder
-          @'
-          {
-            "appId": "com.nicholascages.city",
-            "productName": "Nicholas Cages City",
-            "directories": { "output": "release" },
-            "files": ["dist/**/*", "electron/**/*"],
-            "extraMetadata": { "main": "electron/main.cjs" },
-            "win": { "target": ["nsis", "portable"] }
-          }
-          '@ | Set-Content -Encoding UTF8 electron-builder.json
+          npm install --no-save --legacy-peer-deps electron electron-builder
+          node -e "const fs=require('fs');const v=JSON.parse(fs.readFileSync('node_modules/electron/package.json','utf8')).version;fs.writeFileSync('electron-builder.json',JSON.stringify({appId:'com.nicholascages.city',productName:'Nicholas Cages City',electronVersion:v,npmRebuild:false,buildDependenciesFromSource:false,directories:{output:'release'},files:['dist/**/*','electron/**/*','!node_modules/**/*'],extraMetadata:{main:'electron/main.cjs',description:'Nicholas Cages City 3D Open-World Action Game',author:'Nicholas Cages City'},win:{target:['nsis','portable'],signAndEditExecutable:false}},null,2));"
           npx electron-builder --win --config electron-builder.json
       - uses: actions/upload-artifact@v4
         with:
@@ -46,14 +39,18 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: npm install
+      - run: npm install --legacy-peer-deps
       - run: npx vite build --base=./
       - name: Generate Android project & compile debug APK
         run: |
-          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          rm -f capacitor.config.ts
+          node -e "const fs=require('fs');fs.writeFileSync('capacitor.config.json',JSON.stringify({appId:'com.nicholascages.city',appName:'Nicholas Cages City',webDir:'dist',server:{androidScheme:'https'},android:{allowMixedContent:true}},null,2));"
+          npm install --no-save --legacy-peer-deps @capacitor/core@^7.0.0 @capacitor/cli@^7.0.0 @capacitor/android@^7.0.0
+          rm -rf android
           npx cap add android
           npx cap sync android
-          cd android && chmod +x gradlew && ./gradlew assembleDebug
+          if [ -n "$ANDROID_HOME" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true; fi
+          cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: nicholas-cages-city-android-apk
