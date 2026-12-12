@@ -16,9 +16,20 @@ jobs:
       - run: npm install
       - run: npx vite build --base=./
       - name: Package Windows EXE with Electron Builder
+        shell: pwsh
         run: |
           npm install --no-save electron electron-builder
-          npx electron-builder --win nsis portable --config.appId=com.nicholascages.city --config.productName="Nicholas Cages City" --config.directories.output=release --config.files="dist/**/*" --config.files="electron/**/*" --config.extraMetadata.main=electron/main.cjs
+          @'
+          {
+            "appId": "com.nicholascages.city",
+            "productName": "Nicholas Cages City",
+            "directories": { "output": "release" },
+            "files": ["dist/**/*", "electron/**/*"],
+            "extraMetadata": { "main": "electron/main.cjs" },
+            "win": { "target": ["nsis", "portable"] }
+          }
+          '@ | Set-Content -Encoding UTF8 electron-builder.json
+          npx electron-builder --win --config electron-builder.json
       - uses: actions/upload-artifact@v4
         with:
           name: nicholas-cages-city-windows-exe
